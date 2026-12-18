@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Lenslab",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Lenslab",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "id": "lenslab"
+}
