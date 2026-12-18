@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LensLab 相机滤镜修图</title>
+<meta name="claude:search" content="LensLab 是类似 Dazz Cam 加 Lightroom 手机版的拍照修图网页应用。可调用相机或导入照片，套用 Leica、Hasselblad、ARRI、Fujifilm、Kodak 等品牌风格滤镜，并提供光、色、HSL、颜色分级、线性和径向蒙版、颗粒暗角等专业调整，支持日期水印和相框。深色界面。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0d;--panel:#161618;--line:#2a2a2e;--tx:#f2f0ea;--mu:#8b8b92;--ac:#ff7a2f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;overflow:hidden}
+button{font-family:inherit}
+#app{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
+.logo{font-weight:800;letter-spacing:3px;font-size:15px}.logo b{color:var(--ac)}
+.pills{display:flex;gap:6px}
+.pill{border:1px solid var(--line);background:var(--panel);color:var(--mu);font-size:12px;padding:6px 11px;border-radius:99px;flex:0 0 auto}
+.pill.on{color:#111;background:var(--ac);border-color:var(--ac)}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px}
+#view{border-radius:8px;background:#000;box-shadow:0 8px 30px #0008}
+#msg{text-align:center;color:var(--mu);font-size:12px;padding:4px 14px;min-height:20px}
+#strip{display:flex;gap:8px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
+#strip::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-width:96px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--tx);border-radius:10px;padding:8px 10px}
+.chip small{display:block;font-size:9px;letter-spacing:1.5px;color:var(--mu);text-transform:uppercase}
+.chip span{font-size:13px;font-weight:600}
+.chip.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}.chip.on small{color:var(--ac)}
+#bar{display:flex;align-items:center;justify-content:space-around;padding:8px 16px 14px}
+.ib{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--tx);font-size:20px}
+#shutter{width:72px;height:72px;border-radius:50%;border:4px solid var(--tx);background:radial-gradient(circle,#fff 62%,#ddd 64%);box-shadow:0 0 0 3px var(--bg) inset}
+#shutter:active{transform:scale(.94)}
+#edit{display:none;background:var(--panel);border-top:1px solid var(--line)}
+.top{display:flex;gap:8px;padding:8px 12px}
+.btn{flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:#1f1f22;color:var(--tx);font-size:13px;font-weight:600;user-select:none;-webkit-user-select:none}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#111}
+#panel{height:196px;overflow-y:auto;padding:4px 14px 8px}
+.sub{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto}
+.srow{display:grid;grid-template-columns:62px 1fr 40px;gap:8px;align-items:center;margin:0 0 7px}
+.srow label{font-size:12px;color:var(--mu);display:flex;align-items:center;gap:5px;user-select:none}
+.srow label i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.srow output{font-size:12px;color:var(--ac);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ac);margin:0;height:26px}
+.grid{display:flex;flex-wrap:wrap;gap:8px}
+.hint{font-size:12px;color:var(--mu);margin:2px 0 8px;line-height:1.5}
+#tabs{display:flex;border-top:1px solid var(--line);padding-bottom:6px}
+#tabs button{flex:1;background:none;border:0;border-top:2px solid transparent;color:var(--mu);font-size:12px;padding:11px 0 8px}
+#tabs button.on{color:var(--ac);border-top-color:var(--ac)}
+#modal{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:9}
+#modal img{max-width:100%;max-height:70%;border-radius:8px}
+#modal p{color:var(--mu);font-size:13px;margin:0}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0c0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LensLab">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div id="app">
+ <header><div class="logo">LENS<b>LAB</b></div><div class="pills"><button class="pill" id="tDate">日期水印</button><button class="pill" id="tFrame">相框</button></div></header>
+ <div id="stage"><canvas id="view"></canvas></div>
+ <div id="msg"></div>
+ <div id="strip"></div>
+ <div id="bar"><button class="ib" id="up" title="导入照片">🖼</button><button id="shutter" aria-label="拍照"></button><button class="ib" id="flip" title="切换镜头">⟲</button></div>
+ <div id="edit">
+  <div class="top"><button class="btn" id="back">← 相机</button><button class="btn" id="cmp">按住对比</button><button class="btn" id="reset">重置</button><button class="btn p" id="save">保存</button></div>
+  <div id="panel"></div>
+  <nav id="tabs"></nav>
+ </div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="modal"><img id="out" alt="成片"><p>长按图片保存到相册</p><div class="top" style="width:100%;max-width:320px"><a class="btn p" id="dl" download="lenslab.jpg" style="text-align:center;text-decoration:none;padding-top:12px">下载</a><button class="btn" id="close">关闭</button></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const Z=()=>new Array(8).fill(0);
+const DEF=()=>({ex:0,ct:0,hl:0,sd:0,wh:0,bk:0,tp:0,tn:0,vb:0,sa:0,fd:0,gr:0,vg:0,mono:0,H:Z(),Sx:Z(),L:Z(),g:{sh:[0,0],md:[0,0],hi:[0,0],bal:0},masks:[]});
+const P=(b,n,o)=>({b,n,...o});
+const PRESETS=[
+ P('Original','原图',{}),
+ P('Leica','M Classic',{ct:30,sa:-14,tp:30,fd:10,hl:-10,gr:25,vg:30,sh:[210,12],hi:[40,14]}),
+ P('Leica','Monochrom',{mono:1,ct:50,gr:40,vg:35,hl:-15}),
+ P('Leica','Summilux Vivid',{ct:30,sa:12,tp:15,vg:20,gr:12}),
+ P('Hasselblad','Natural',{ex:.05,ct:10,sa:5,tp:15,hl:-15,gr:5}),
+ P('Hasselblad','Rich Portrait',{ex:.05,ct:8,sa:-5,tp:55,tn:30,fd:15,hl:-20,hi:[40,12]}),
+ P('ARRI','Alexa Cine',{ct:20,sa:-5,tp:40,fd:20,hl:-30,gr:20,vg:25,sh:[200,20],hi:[40,22]}),
+ P('ARRI','Night Teal',{ex:-.15,ct:25,sa:-10,tp:-50,fd:20,hl:-25,gr:30,vg:35,sh:[195,35],hi:[30,15]}),
+ P('Fujifilm','Classic Chrome',{ct:30,sa:-26,tp:-8,fd:25,hl:-10,gr:20,sh:[205,14]}),
+ P('Fujifilm','Velvia',{ct:30,sa:40,tp:8,gr:8}),
+ P('Kodak','Portra 400',{ex:.05,ct:-4,sa:-10,tp:50,fd:25,hl:-20,gr:30,hi:[40,14]}),
+ P('Kodak','Gold 200',{ct:10,sa:10,tp:100,fd:20,gr:35,vg:20,hi:[35,18]}),
+ P('CineStill','800T',{ct:16,tp:-65,fd:15,gr:40,vg:25,sh:[190,20],hi:[10,28]}),
+ P('Sony','S-Cinetone',{ct:12,tp:15,hl:-22,fd:10}),
+ P('Canon','CCD Digicam',{ct:20,sa:18,tp:25,gr:15,vg:12,hl:-5}),
+ P('Polaroid','Instant',{ct:-10,sa:-15,tp:50,fd:40,gr:20,vg:35,hi:[40,12]})
+];
+let S=DEF(),idx=1,mode='cam',tab='预设',hslCh='H',zone='sh',sel=-1,face='environment',useDate=false,useFrame=false,raw=null,stream=null,cmpOn=false,pend=false;
+function applyPreset(i){idx=i;S=DEF();const p=PRESETS[i];for(const k in p){if(k==='b'||k==='n')continue;if(k==='sh'||k==='md'||k==='hi')S.g[k]=p[k].slice();else S[k]=p[k]}}
+applyPreset(1);
+
+const sm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x)};
+function hrgb(h){const f=n=>{const k=(n+h/60)%6;return 1-Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)]}
+const T3=[0,0,0];
+function h2r(h,s,l){h=((h%360)+360)%360;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};T3[0]=f(0);T3[1]=f(8);T3[2]=f(4)}
+const CEN=[0,30,60,120,180,220,270,320],BW=[40,30,40,60,50,45,50,45];
+
+function process(d,W,H,S){
+ const E0=Math.pow(2,S.ex),ct=1+S.ct/100*.5,sa=1+S.sa/100,tp=S.tp/100*.12,tn=S.tn/100*.06,vb=S.vb/100,fd=S.fd/100*.2,gr=S.gr/100*.3,vg=S.vg/100*.8;
+ const hl=S.hl/100*.3,sd=S.sd/100*.3,wh=S.wh/100*.2,bk=S.bk/100*.2,mono=S.mono;
+ const hsl=S.H.some(v=>v)||S.Sx.some(v=>v)||S.L.some(v=>v);
+ const G=S.g,tv=z=>{const c=hrgb(z[0]),k=z[1]/100*.4;return[(c[0]-.5)*k,(c[1]-.5)*k,(c[2]-.5)*k]},ts=tv(G.sh),tm=tv(G.md),th=tv(G.hi);
+ const hasG=G.sh[1]||G.md[1]||G.hi[1],b0=Math.min(.85,Math.max(.15,.5+G.bal/100*.3));
+ const M=S.masks.map(m=>({...m,cs:Math.cos(m.a*Math.PI/180),sn:Math.sin(m.a*Math.PI/180)})),asp=W/H;
+ for(let y=0;y<H;y++){const yy=y/H,dy=(yy-.5)*2;for(let x=0;x<W;x++){
+  const i=(y*W+x)*4,xx=x/W;
+  let r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,le=0,lc=0,ls=0,lt=0;
+  for(let k=0;k<M.length;k++){const m=M[k];let w;
+   if(m.t==='lin'){const t=(xx-m.x)*asp*m.sn+(yy-m.y)*m.cs,f=m.f/100*.5+.01;w=sm(-f,f,t)}
+   else{const dd=Math.hypot((xx-m.x)*asp,yy-m.y),R=m.r/100*.7+.05,f=m.f/100*.9+.02;w=1-sm(R*(1-f),R*(1+f),dd)}
+   if(m.inv)w=1-w;le+=w*m.ex;lc+=w*m.ct;ls+=w*m.sa;lt+=w*m.tp}
+  const E=M.length?Math.pow(2,S.ex+le):E0,C=ct+lc/100*.5,TP=tp+lt/100*.12;
+  r=((r*E+TP)-.5)*C+.5;g=((g*E-tn)-.5)*C+.5;b=((b*E-TP)-.5)*C+.5;
+  let l=.299*r+.587*g+.114*b;const q=l<0?0:l>1?1:l;
+  const o=sd*(1-q)*(1-q)+hl*q*q+wh*sm(.55,1,q)+bk*(1-sm(0,.45,q));
+  r+=o;g+=o;b+=o;l=.299*r+.587*g+.114*b;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),F=(sa+ls/100)*(1+vb*(1-Math.min(1,mx-mn)));
+  r=l+(r-l)*F;g=l+(g-l)*F;b=l+(b-l)*F;
+  if(mono){r=g=b=l}
+  else if(hsl){
+   r=r<0?0:r>1?1:r;g=g<0?0:g>1?1:g;b=b<0?0:b>1?1:b;
+   const a=Math.max(r,g,b),c=Math.min(r,g,b),dd=a-c;let ll=(a+c)/2,h=0,s=0;
+   if(dd>1e-4){s=dd/(1-Math.abs(2*ll-1)+1e-5);if(a===r)h=((g-b)/dd)%6;else if(a===g)h=(b-r)/dd+2;else h=(r-g)/dd+4;h*=60;if(h<0)h+=360;
+    let dh=0,ds=0,dl=0;for(let k=0;k<8;k++){let t=Math.abs(h-CEN[k]);if(t>180)t=360-t;const w=1-t/BW[k];if(w>0){dh+=w*S.H[k];ds+=w*S.Sx[k];dl+=w*S.L[k]}}
+    h+=dh*.3;s=Math.min(1,Math.max(0,s*(1+ds/100)));ll=Math.min(1,Math.max(0,ll+dl/100*.4*Math.min(1,s*3)));
+    h2r(h,s,ll);r=T3[0];g=T3[1];b=T3[2]}}
+  if(hasG){const lm=.299*r+.587*g+.114*b,qq=lm<0?0:lm>1?1:lm,ws=1-sm(0,b0,qq),wi=sm(b0,1,qq),wm=1-ws-wi;
+   r+=ts[0]*ws+tm[0]*wm+th[0]*wi;g+=ts[1]*ws+tm[1]*wm+th[1]*wi;b+=ts[2]*ws+tm[2]*wm+th[2]*wi}
+  if(fd){r=fd+r*(1-fd);g=fd+g*(1-fd);b=fd+b*(1-fd)}
+  let k=1;if(vg){const dx=(xx-.5)*2;k=1-vg*(dx*dx+dy*dy)*.5}
+  const n=gr?(Math.random()-.5)*gr:0;
+  d[i]=(r*k+n)*255;d[i+1]=(g*k+n)*255;d[i+2]=(b*k+n)*255}}
+}
+
+const view=$('#view'),vctx=view.getContext('2d'),work=document.createElement('canvas'),wctx=work.getContext('2d',{willReadFrequently:true});
+const video=document.createElement('video');video.playsInline=true;video.muted=true;
+const demo=document.createElement('canvas');demo.width=600;demo.height=800;
+(function(){const c=demo.getContext('2d');let g=c.createLinearGradient(0,0,0,500);g.addColorStop(0,'#3d7bd8');g.addColorStop(.6,'#f4b982');g.addColorStop(1,'#f7e0b8');c.fillStyle=g;c.fillRect(0,0,600,800);
+c.fillStyle='#fff6d8';c.beginPath();c.arc(420,300,60,0,7);c.fill();
+c.fillStyle='#6a8f4e';c.beginPath();c.moveTo(0,520);c.quadraticCurveTo(200,400,360,500);c.quadraticCurveTo(480,560,600,480);c.lineTo(600,800);c.lineTo(0,800);c.fill();
+c.fillStyle='#3e5f3a';c.beginPath();c.moveTo(0,620);c.quadraticCurveTo(250,540,600,640);c.lineTo(600,800);c.lineTo(0,800);c.fill();
+[['#d9423a',70],['#f0c030',200],['#2f8fb0',330],['#e8e4da',460]].forEach(([k,x])=>{c.fillStyle=k;c.fillRect(x,690,100,70)});
+c.fillStyle='#c98a6a';c.beginPath();c.arc(130,610,38,0,7);c.fill();c.fillStyle='#2a2320';c.beginPath();c.arc(130,596,40,3.3,6.1);c.fill()})();
+
+function render(el,w,h,max,st,deco,mirror){
+ const s=Math.min(1,max/Math.max(w,h)),W=Math.round(w*s),H=Math.round(h*s);
+ work.width=W;work.height=H;wctx.save();if(mirror){wctx.translate(W,0);wctx.scale(-1,1)}wctx.drawImage(el,0,0,W,H);wctx.restore();
+ const im=wctx.getImageData(0,0,W,H);process(im.data,W,H,st);wctx.putImageData(im,0,0);
+ const out=document.createElement('canvas');
+ if(deco&&useFrame){const m=Math.round(W*.05),bt=Math.round(W*.16);out.width=W+m*2;out.height=H+m+bt;const c=out.getContext('2d');c.fillStyle='#f4f1ea';c.fillRect(0,0,out.width,out.height);c.drawImage(work,m,m);if(useDate)stamp(c,m+W-12,m+H-12)}
+ else{out.width=W;out.height=H;const c=out.getContext('2d');c.drawImage(work,0,0);if(deco&&useDate)stamp(c,W-12,H-12)}
+ return out}
+function stamp(c,x,y){const d=new Date(),p=n=>String(n).padStart(2,'0');const t=`'${String(d.getFullYear()).slice(2)} ${p(d.getMonth()+1)} ${p(d.getDate())}`;c.font=`bold ${Math.max(14,Math.round(c.canvas.width*.035))}px monospace`;c.textAlign='right';c.shadowColor='#ff5a00';c.shadowBlur=6;c.fillStyle='#ff8a2a';c.fillText(t,x,y);c.shadowBlur=0}
+function show(o){view.width=o.width;view.height=o.height;vctx.drawImage(o,0,0);fit()}
+function fit(){const st=$('#stage'),r=Math.min((st.clientWidth-20)/view.width,(st.clientHeight-4)/view.height);view.style.width=view.width*r+'px';view.style.height=view.height*r+'px'}
+addEventListener('resize',fit);
+
+function loop(){if(mode==='cam'){const ok=video.readyState>=2&&video.videoWidth;show(render(ok?video:demo,ok?video.videoWidth:600,ok?video.videoHeight:800,480,S,true,ok&&face==='user'))}requestAnimationFrame(loop)}
+async function startCam(){try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1280}},audio:false});video.srcObject=stream;await video.play();$('#msg').textContent='实时预览中 · 点快门拍照'}catch(e){stream=null;$('#msg').textContent='无法使用摄像头，正在用示例画面预览。可点左下角导入照片'}}
+
+function draw(){if(!raw)return;show(render(raw,raw.width,raw.height,720,cmpOn?DEF():S,!cmpOn,false));if(tab==='蒙版'&&!cmpOn)guides()}
+function sched(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;if(mode==='edit')draw()})}
+
+// UI builders
+function strip(box){box.innerHTML='';PRESETS.forEach((p,i)=>{const b=document.createElement('button');b.className='chip'+(i===idx?' on':'');b.innerHTML=`<small>${p.b}</small><span>${p.n}</span>`;b.onclick=()=>{applyPreset(i);sel=-1;strip(box);if(mode==='edit')draw()};box.appendChild(b)})}
+function row(l,mn,mx,st,v,fn,col){const d=document.createElement('div');d.className='srow';const lb=document.createElement('label');lb.innerHTML=(col?`<i style="background:${col}"></i>`:'')+l;const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=v;if(col)i.style.accentColor=col;const o=document.createElement('output');const sh=x=>o.textContent=st<1?(+x).toFixed(2):Math.round(x);sh(v);i.oninput=()=>{sh(i.value);fn(+i.value);sched()};lb.ondblclick=()=>{i.value=0;i.oninput()};d.append(lb,i,o);return d}
+function pills(list,cur,fn){const d=document.createElement('div');d.className='sub';list.forEach(([k,n])=>{const b=document.createElement('button');b.className='pill'+(k===cur?' on':'');b.textContent=n;b.onclick=()=>fn(k);d.appendChild(b)});return d}
+const TABS=['预设','光','色','HSL','分级','蒙版','效果'];
+const COLS=['#ff3b30','#ff9500','#ffd60a','#34c759','#30c6c6','#0a84ff','#9b5de5','#ff2d92'],CN=['红','橙','黄','绿','青','蓝','紫','洋红'];
+function tabs(){const t=$('#tabs');t.innerHTML='';TABS.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===tab?'on':'';b.onclick=()=>{tab=n;tabs();panel();draw()};t.appendChild(b)})}
+function panel(){const p=$('#panel');p.innerHTML='';view.style.touchAction=tab==='蒙版'?'none':'auto';
+ if(tab==='预设'){const g=document.createElement('div');g.className='grid';p.appendChild(g);strip(g)}
+ else if(tab==='光'){[['曝光','ex',-2,2,.05],['对比度','ct'],['高光','hl'],['阴影','sd'],['白色','wh'],['黑色','bk']].forEach(([n,k,a=-100,b=100,s=1])=>p.appendChild(row(n,a,b,s,S[k],v=>S[k]=v)))}
+ else if(tab==='色'){[['色温','tp'],['色调','tn'],['自然饱和度','vb'],['饱和度','sa']].forEach(([n,k])=>p.appendChild(row(n,-100,100,1,S[k],v=>S[k]=v)))}
+ else if(tab==='HSL'){p.appendChild(pills([['H','色相'],['Sx','饱和度'],['L','明度']],hslCh,k=>{hslCh=k;panel()}));CN.forEach((n,i)=>p.appendChild(row(n,-100,100,1,S[hslCh][i],v=>S[hslCh][i]=v,COLS[i])))}
+ else if(tab==='分级'){p.appendChild(pills([['sh','阴影'],['md','中间调'],['hi','高光']],zone,k=>{zone=k;panel()}));const z=S.g[zone];
+  p.appendChild(row('色相',0,360,1,z[0],v=>{z[0]=v;if(!z[1])z[1]=0},`hsl(${z[0]},85%,55%)`));p.appendChild(row('强度',0,100,1,z[1],v=>z[1]=v));p.appendChild(row('平衡',-100,100,1,S.g.bal,v=>S.g.bal=v))}
+ else if(tab==='蒙版'){
+  const bar=document.createElement('div');bar.className='sub';
+  [['lin','＋ 线性渐变'],['rad','＋ 径向渐变']].forEach(([t,n])=>{const b=document.createElement('button');b.className='pill on';b.textContent=n;b.onclick=()=>{S.masks.push({t,x:.5,y:.5,a:0,r:40,f:40,inv:false,ex:t==='lin'?-.5:.5,ct:0,sa:0,tp:0});sel=S.masks.length-1;panel();sched()};bar.appendChild(b)});p.appendChild(bar);
+  S.masks.forEach((m,i)=>{});
+  if(S.masks.length){const l=pills(S.masks.map((m,i)=>[i,(m.t==='lin'?'线性 ':'径向 ')+(i+1)]),sel,k=>{sel=k;panel();sched()});p.appendChild(l)}
+  const m=S.masks[sel];
+  if(!m){const h=document.createElement('div');h.className='hint';h.textContent='添加蒙版后，拖动画面移动位置，再用下面的滑块只调整蒙版区域。';p.appendChild(h)}
+  else{[['曝光','ex',-2,2,.05],['对比度','ct'],['饱和度','sa'],['色温','tp']].forEach(([n,k,a=-100,b=100,s=1])=>p.appendChild(row(n,a,b,s,m[k],v=>m[k]=v)));
+   p.appendChild(row('羽化',0,100,1,m.f,v=>m.f=v));
+   if(m.t==='lin')p.appendChild(row('角度',0,360,1,m.a,v=>m.a=v));else p.appendChild(row('大小',0,100,1,m.r,v=>m.r=v));
+   const b2=document.createElement('div');b2.className='sub';
+   const iv=document.createElement('button');iv.className='pill'+(m.inv?' on':'');iv.textContent='反转区域';iv.onclick=()=>{m.inv=!m.inv;panel();sched()};
+   const dl=document.createElement('button');dl.className='pill';dl.textContent='删除蒙版';dl.onclick=()=>{S.masks.splice(sel,1);sel=S.masks.length-1;panel();sched()};b2.append(iv,dl);p.appendChild(b2)}}
+ else{p.appendChild(row('颗粒',0,100,1,S.gr,v=>S.gr=v));p.appendChild(row('暗角',0,100,1,S.vg,v=>S.vg=v));p.appendChild(row('褪色',0,100,1,S.fd,v=>S.fd=v));
+  const b=document.createElement('div');b.className='sub';const mb=document.createElement('button');mb.className='pill'+(S.mono?' on':'');mb.textContent='黑白';mb.onclick=()=>{S.mono=S.mono?0:1;panel();sched()};b.appendChild(mb);p.appendChild(b)}
+}
+// mask guides + drag
+function guides(){const m=S.masks[sel];if(!m)return;const W=view.width,H=view.height,cx=m.x*W,cy=m.y*H,c=vctx;
+ c.save();c.lineWidth=Math.max(1.5,W/300);c.strokeStyle='#fff';c.fillStyle='#ff7a2f';c.shadowColor='#000';c.shadowBlur=4;
+ if(m.t==='rad'){const R=(m.r/100*.7+.05)*H;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();c.setLineDash([6,6]);c.beginPath();c.arc(cx,cy,R*(1-(m.f/100*.9+.02)),0,7);c.stroke()}
+ else{const dx=Math.cos(m.a*Math.PI/180),dy=-Math.sin(m.a*Math.PI/180),nx=Math.sin(m.a*Math.PI/180),ny=Math.cos(m.a*Math.PI/180),f=(m.f/100*.5+.01)*H;
+  [[0,0],[-f,1],[f,1]].forEach(([o,dash])=>{c.setLineDash(dash?[6,6]:[]);c.beginPath();c.moveTo(cx+nx*o-dx*3000,cy+ny*o-dy*3000);c.lineTo(cx+nx*o+dx*3000,cy+ny*o+dy*3000);c.stroke()})}
+ c.setLineDash([]);c.beginPath();c.arc(cx,cy,Math.max(6,W/60),0,7);c.fill();c.restore()}
+function drag(e){if(mode!=='edit'||tab!=='蒙版')return;const m=S.masks[sel];if(!m)return;const r=view.getBoundingClientRect();m.x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));m.y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));sched()}
+view.addEventListener('pointerdown',e=>{view.setPointerCapture(e.pointerId);view._d=1;drag(e)});
+view.addEventListener('pointermove',e=>{if(view._d)drag(e)});
+view.addEventListener('pointerup',()=>view._d=0);
+
+function setMode(m){mode=m;$('#edit').style.display=m==='edit'?'block':'none';$('#bar').style.display=m==='edit'?'none':'flex';$('#strip').style.display=m==='edit'?'none':'flex';if(m==='edit'){tab='预设';sel=S.masks.length?0:-1;tabs();panel();draw()}else strip($('#strip'));setTimeout(fit,0)}
+function toRaw(el,w,h,mirror){const s=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);const x=c.getContext('2d');if(mirror){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(el,0,0,c.width,c.height);return c}
+$('#shutter').onclick=()=>{const ok=video.readyState>=2&&video.videoWidth;raw=ok?toRaw(video,video.videoWidth,video.videoHeight,face==='user'):toRaw(demo,600,800,false);setMode('edit');$('#msg').textContent='拍好了 · 用下方工具继续精修'};
+$('#flip').onclick=()=>{face=face==='user'?'environment':'user';startCam()};
+$('#up').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{raw=toRaw(im,im.naturalWidth,im.naturalHeight,false);setMode('edit');$('#msg').textContent='已导入照片 · 开始修图'};im.src=URL.createObjectURL(f);e.target.value=''};
+$('#back').onclick=()=>{setMode('cam');$('#msg').textContent='实时预览中 · 点快门拍照'};
+$('#reset').onclick=()=>{applyPreset(idx);sel=-1;panel();draw()};
+const cmp=$('#cmp');const on=()=>{cmpOn=true;draw()},off=()=>{cmpOn=false;draw()};
+cmp.addEventListener('pointerdown',on);cmp.addEventListener('pointerup',off);cmp.addEventListener('pointerleave',off);cmp.addEventListener('pointercancel',off);
+$('#save').onclick=()=>{const o=render(raw,raw.width,raw.height,1600,S,true,false);const u=o.toDataURL('image/jpeg',.92);$('#out').src=u;$('#dl').href=u;$('#modal').style.display='flex'};
+$('#close').onclick=()=>$('#modal').style.display='none';
+$('#tDate').onclick=e=>{useDate=!useDate;e.target.classList.toggle('on',useDate);sched()};
+$('#tFrame').onclick=e=>{useFrame=!useFrame;e.target.classList.toggle('on',useFrame);sched()};
+strip($('#strip'));startCam();loop();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
